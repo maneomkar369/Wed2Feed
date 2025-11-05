@@ -1,0 +1,106 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role
+  phone     String
+  address   String
+  latitude  Float
+  longitude Float
+  verified  Boolean  @default(false)
+  description String? @db.Text
+  website   String?
+  operatingHours String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  donations    Donation[] @relation("DonorDonations")
+  ngoDonations Donation[] @relation("NGODonations")
+  notifications Notification[]
+
+  @@index([email])
+}
+
+model Donation {
+  id          String   @id @default(cuid())
+  foodType    String
+  quantity    String
+  expiryTime  DateTime
+  description String?  @db.Text
+  photos      String?  @db.LongText // JSON array of base64 encoded photos
+  latitude    Float
+  longitude   Float
+  status      Status   @default(AVAILABLE)
+  acceptedAt  DateTime?
+  collectedAt DateTime?
+  completedAt DateTime?
+  feedback    String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  donorId String
+  donor   User   @relation("DonorDonations", fields: [donorId], references: [id], onDelete: Cascade)
+
+  ngoId String?
+  ngo   User?   @relation("NGODonations", fields: [ngoId], references: [id])
+
+  notifications Notification[]
+
+  @@index([donorId])
+  @@index([ngoId])
+  @@index([status])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  type      NotificationType
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  donationId String?
+  donation   Donation? @relation(fields: [donationId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([read])
+}
+
+enum Role {
+  DONOR
+  NGO
+  ADMIN
+}
+
+enum Status {
+  AVAILABLE
+  ACCEPTED
+  COLLECTED
+  COMPLETED
+}
+
+enum NotificationType {
+  DONATION_POSTED
+  DONATION_ACCEPTED
+  DONATION_COLLECTED
+  DONATION_COMPLETED
+  DONATION_EXPIRED
+  NGO_VERIFIED
+  SYSTEM_MESSAGE
+}
